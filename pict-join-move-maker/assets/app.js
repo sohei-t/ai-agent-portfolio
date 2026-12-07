@@ -721,6 +721,7 @@
         console.error(err);
         setPhase('エラー: ' + (err && err.message ? err.message : err));
         progressBar.style.background = '#e7563f';
+        track('generate-failed', 'ムービー生成 失敗');
       })
       .then(function () {
         progressHook = null;
@@ -839,6 +840,9 @@
     downloadBtn.download = 'pict-join_' + stamp() + '.mp4';
     outMeta.textContent = s.width + '×' + s.height + ' • ' + fmtTime(total) + ' • ' + (blob.size / 1048576).toFixed(1) + ' MB';
     setProgress(100, '完成！');
+    setLog('');   // 後片付け時の ffmpeg ログ（"Aborted()" 等）を完成画面に残さない
+    track('generate-ok', 'ムービー生成 成功');
+    setTimeout(showUsageStats, 5000);   // 集計に数秒かかるので少し待って表示を更新
     monitor.hidden = false;
     monitor.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
@@ -859,6 +863,39 @@
   }
   function setPhase(t) { progressPhase.textContent = t; }
   function setLog(t) { logLine.textContent = t; }
+
+  // 利用回数の集計（GoatCounter）。送るのは「生成した/失敗した」というイベント名だけで、
+  // 写真・動画・ファイル名・設定値は一切送らない。解析スクリプトが読めない環境（広告ブロック等）では何もしない。
+  // 利用状況の表示（GoatCounter の公開カウンター）。読めなければ何も表示しない。
+  //  - pict-join   : ページを開いた人数（同じ人の同じ日の再訪は 1 人）
+  //  - generate-ok : ムービーが完成した回数
+  var GC_BASE = 'https://sohei-t-apps.goatcounter.com/counter/';
+  function fetchCount(path) {
+    return fetch(GC_BASE + encodeURIComponent(path) + '.json', { cache: 'no-store' })
+      .then(function (r) {
+        if (r.status === 404) return '0';           // まだ 1 件も無い
+        if (!r.ok) throw new Error('counter ' + r.status);
+        return r.json().then(function (j) { return String(j.count).trim(); });
+      });
+  }
+  function showUsageStats() {
+    var el = $('usageStats');
+    if (!el || !window.fetch || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return;
+    Promise.all([fetchCount('pict-join'), fetchCount('generate-ok')])
+      .then(function (c) {
+        el.textContent = '👀 これまでの訪問 ' + c[0] + '人 ・ 🎬 作られたムービー ' + c[1] + '本';
+        el.hidden = false;
+      })
+      .catch(function () { /* 集計サービスに届かないときは表示しない */ });
+  }
+
+  function track(path, title) {
+    try {
+      if (window.goatcounter && typeof window.goatcounter.count === 'function') {
+        window.goatcounter.count({ path: path, title: title, event: true });
+      }
+    } catch (_) {}
+  }
   function setBusy(b) {
     generateBtn.disabled = b || items.length === 0;
     generateBtn.classList.toggle('busy', b);
@@ -1049,4 +1086,5 @@
   durationValue.textContent = parseFloat(durationRange.value).toFixed(1) + 's';
   transValue.textContent = parseFloat(transRange.value).toFixed(1) + 's';
   render();
+  showUsageStats();
 })();
