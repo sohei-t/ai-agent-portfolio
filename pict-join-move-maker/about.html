@@ -26,6 +26,9 @@
     .langtoggle button.active { background: var(--amber); color: #1a1206; }
     .backlink { color: var(--muted); text-decoration: none; font-size: .9rem; }
   </style>
+  <!-- アクセス数の集計（GoatCounter：クッキー不使用。写真・動画は送信しない。localhost では数えない） -->
+  <script>window.goatcounter = { path: 'pict-join/about' };</script>
+  <script data-goatcounter="https://sohei-t-apps.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
   <div class="grain" aria-hidden="true"></div>
@@ -50,6 +53,7 @@
       <div class="card">
         <p>フォルダの中にある写真や MP4 動画を、ブラウザだけで 1 本の <b>MP4 ムービー</b> につなぎ合わせるツールです。クロスフェードや Ken Burns（ズーム&パン）で動きをつけ、BGM も重ねられます。</p>
         <p><b>写真も動画もどこにもアップロードされません。</b> 変換はすべてあなたの端末の中（ブラウザ内の WebAssembly 版 FFmpeg）で完結します。</p>
+        <p style="font-size:.85em;color:var(--muted)">※ 利用状況を知るため、ページを開いた回数とムービーを作った回数だけを <a href="https://www.goatcounter.com/" target="_blank" rel="noopener">GoatCounter</a> で集計しています（クッキー不使用。写真・動画・ファイル名は送信しません）。</p>
       </div>
 
       <h2>使い方</h2>
@@ -89,6 +93,7 @@
       <div class="card">
         <p>A tool that stitches the photos and MP4 videos in a folder into a single <b>MP4 movie</b> — entirely in your browser. Add motion with crossfades or Ken Burns (zoom &amp; pan), and overlay background music.</p>
         <p><b>Your photos and videos are never uploaded.</b> All conversion runs locally on your device (FFmpeg compiled to WebAssembly).</p>
+        <p style="font-size:.85em;color:var(--muted)">To understand usage, only page views and the number of movies created are counted with <a href="https://www.goatcounter.com/" target="_blank" rel="noopener">GoatCounter</a> (no cookies; photos, videos and file names are never sent).</p>
       </div>
 
       <h2>How to use</h2>

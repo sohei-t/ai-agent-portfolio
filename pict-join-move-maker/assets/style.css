@@ -308,6 +308,7 @@ input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border-radius
 .footer { position: relative; z-index: 1; text-align: center; padding: 30px 20px 48px; color: var(--muted-2); font-size: .8rem; }
 .footer span { font-family: var(--display); letter-spacing: .06em; color: var(--muted); }
 .footer a { color: var(--muted); }
+.footer .stats { margin-top: 10px; font-family: var(--mono); font-size: .75rem; letter-spacing: .04em; color: var(--muted); }
 
 /* ---- responsive ---- */
 @media (max-width: 880px) {
