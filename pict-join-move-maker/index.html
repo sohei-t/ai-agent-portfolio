@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="フォルダ内の写真・MP4動画をブラウザだけで1本のMP4ムービーに。クロスフェードやKen Burns（ズーム&パン）で動きをつけ、BGMも合成。アップロード不要・完全ローカル処理。" />
+  <title>PICT-JOIN ・ 写真をムービーに</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Sora:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <!-- フィルムグレイン & ヴィネット（雰囲気づくり） -->
+  <div class="grain" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <header class="masthead">
+    <div class="brand">
+      <span class="clap" aria-hidden="true">
+        <svg viewBox="0 0 48 40" width="40" height="34">
+          <g fill="currentColor">
+            <path d="M2 14h44v22a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V14Z" opacity=".18"/>
+            <path d="M3 3.6 45 0l.6 7-42 3.6L3 3.6Z"/>
+            <path d="M4 4 9 3.4l1.3 6.7-5 .5L4 4Zm9-1 5-.6 1.3 6.7-5 .5L13 3Zm9-1 5-.6 1.3 6.7-5 .5L22 2Zm9-1 5-.6 1.3 6.7-5 .5L31 1Z" fill="#0b0b0d"/>
+          </g>
+        </svg>
+      </span>
+      <div class="wordmark">
+        <h1>PICT&#8209;JOIN</h1>
+        <p class="tagline">静止画を、ひとつの映画に。</p>
+      </div>
+    </div>
+    <nav class="mast-nav">
+      <span class="badge">100% ブラウザ処理 ・ アップロード無し</span>
+      <a class="ghost-link" href="about.html">このアプリについて</a>
+    </nav>
+  </header>
+
+  <main class="layout">
+    <!-- ===== ステージ：取り込み & フィルムストリップ ===== -->
+    <section class="stage panel" aria-label="画像の取り込み">
+      <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="画像・動画をドラッグ&ドロップ、またはクリックして選択">
+        <div class="dz-inner">
+          <div class="dz-reel" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </div>
+          <p class="dz-title">ここに写真フォルダ／画像・動画をドロップ</p>
+          <p class="dz-sub">JPEG・PNG・WebP・GIF などの画像と MP4 動画に対応<br />（動画は全編 または 先頭から「表示時間」の秒数を選べます・元の音声は使いません）</p>
+          <div class="dz-actions">
+            <button type="button" class="btn btn-amber" id="pickFolderBtn">📁 フォルダを選択</button>
+            <button type="button" class="btn btn-line" id="pickFilesBtn">🖼 画像・動画を選択</button>
+            <button type="button" class="btn btn-line" id="sampleBtn">✨ サンプルで試す</button>
+          </div>
+          <label class="check" id="recursiveWrap">
+            <input type="checkbox" id="recursive" />
+            <span class="box" aria-hidden="true"></span>
+            <span class="check-text">サブフォルダも再帰的に読み込む<em>（既定：フォルダ直下のみ）</em></span>
+          </label>
+        </div>
+        <input type="file" id="folderInput" webkitdirectory directory multiple hidden />
+        <input type="file" id="filesInput" accept="image/*,video/mp4,.mp4,.m4v" multiple hidden />
+      </div>
+
+      <div class="strip-wrap" id="stripSection" hidden>
+        <div class="strip-bar">
+          <div class="strip-meta">
+            <span class="tc" id="countLabel">0 枚</span>
+            <span class="dot">•</span>
+            <span class="tc" id="totalLabel">TOTAL 00:00</span>
+          </div>
+          <div class="strip-tools">
+            <label class="mini-field">
+              <span>並び順</span>
+              <select id="sortSelect">
+                <option value="name">ファイル名順</option>
+                <option value="date">更新日時順</option>
+                <option value="random">ランダム</option>
+                <option value="manual">手動（ドラッグ）</option>
+              </select>
+            </label>
+            <button type="button" class="btn btn-ghost" id="addMoreBtn">＋ 追加</button>
+            <button type="button" class="btn btn-ghost danger" id="clearBtn">すべて消去</button>
+          </div>
+        </div>
+        <p class="strip-hint">フレームをドラッグで並べ替え／× で除外できます（▶ MP4 は動画）</p>
+        <div class="filmstrip" id="filmstrip"></div>
+      </div>
+    </section>
+
+    <!-- ===== コンソール：設定 ===== -->
+    <aside class="console panel" aria-label="ムービー設定">
+      <h2 class="console-title">CONTROL DECK</h2>
+
+      <!-- 表示時間 -->
+      <div class="field">
+        <div class="field-head">
+          <label for="durationRange" id="durationLabel">1枚あたりの表示時間</label>
+          <span class="tc strong" id="durationValue">3.0s</span>
+        </div>
+        <input type="range" id="durationRange" min="1" max="10" step="0.5" value="3" />
+        <div class="range-scale"><span>1s</span><span>10s</span></div>
+      </div>
+
+      <!-- 動画の長さ（動画がある時だけ表示） -->
+      <div class="field" id="vlenField" hidden>
+        <div class="field-head"><label>動画の長さ</label></div>
+        <div class="seg" id="vlenSeg">
+          <label class="seg-item selected"><input type="radio" name="vlen" value="full" checked /><span>動画の全編</span></label>
+          <label class="seg-item"><input type="radio" name="vlen" value="trim" /><span>表示時間で切る</span></label>
+        </div>
+        <p class="bgm-note">全編：動画は最初から最後まで使用（前後の素材とはカットで切り替え）。表示時間で切る：先頭から表示時間の秒数だけ使用（クロスフェード等も適用）</p>
+      </div>
+
+      <!-- 結合方法 -->
+      <div class="field">
+        <div class="field-head"><label>結合方法</label></div>
+        <div class="mode-cards" id="modeCards">
+          <label class="mode-card selected">
+            <input type="radio" name="mode" value="simple" checked />
+            <span class="mc-icon mc-cut" aria-hidden="true"></span>
+            <span class="mc-body"><b>単純結合</b><small>ハードカットで切り替え（既定）</small></span>
+          </label>
+          <label class="mode-card">
+            <input type="radio" name="mode" value="crossfade" />
+            <span class="mc-icon mc-fade" aria-hidden="true"></span>
+            <span class="mc-body"><b>クロスフェード</b><small>滑らかに溶けるように切替</small></span>
+          </label>
+          <label class="mode-card">
+            <input type="radio" name="mode" value="kenburns" />
+            <span class="mc-icon mc-ken" aria-hidden="true"></span>
+            <span class="mc-body"><b>Ken Burns</b><small>ズーム&パンで動きをつける</small></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- クロスフェード詳細 -->
+      <div class="field subfield" id="crossfadeOpts" hidden>
+        <div class="field-head">
+          <label for="transitionSelect">切り替えスタイル</label>
+          <span class="tc" id="transValue">0.7s</span>
+        </div>
+        <select id="transitionSelect"></select>
+        <div class="field-head sub"><label for="transRange">トランジション時間</label></div>
+        <input type="range" id="transRange" min="0.2" max="2" step="0.1" value="0.7" />
+      </div>
+
+      <!-- 背景（黒帯/ぼかし） -->
+      <div class="field" id="bgField">
+        <div class="field-head"><label id="bgLabel">余白の処理（縦横比が違う写真・動画）</label></div>
+        <div class="seg" id="bgSeg">
+          <label class="seg-item selected"><input type="radio" name="bg" value="black" checked /><span>黒帯</span></label>
+          <label class="seg-item"><input type="radio" name="bg" value="blur" /><span>ぼかし背景</span></label>
+          <label class="seg-item"><input type="radio" name="bg" value="fill" /><span>トリミング</span></label>
+        </div>
+        <p class="bgm-note">トリミング：画面いっぱいに拡大し、はみ出した部分をカット（余白なし）。比率がほぼ同じ素材は自動で全面表示します</p>
+      </div>
+
+      <!-- 解像度 -->
+      <div class="field">
+        <div class="field-head"><label for="resSelect">出力解像度</label></div>
+        <select id="resSelect">
+          <option value="854x480">480p ・ 高速</option>
+          <option value="1280x720" selected>720p ・ 推奨</option>
+          <option value="1920x1080">1080p ・ 高画質/低速</option>
+        </select>
+      </div>
+
+      <!-- 出力の向き -->
+      <div class="field">
+        <div class="field-head">
+          <label>出力の向き</label>
+          <span class="tc" id="orientValue">横 16:9（自動）</span>
+        </div>
+        <div class="seg" id="orientSeg">
+          <label class="seg-item selected"><input type="radio" name="orient" value="auto" checked /><span>自動</span></label>
+          <label class="seg-item"><input type="radio" name="orient" value="landscape" /><span>横 16:9</span></label>
+          <label class="seg-item"><input type="radio" name="orient" value="portrait" /><span>縦 9:16</span></label>
+        </div>
+        <p class="bgm-note">自動：縦長の素材が多ければ 9:16（スマホ向け）、それ以外は 16:9</p>
+        <label class="check sub-check">
+          <input type="checkbox" id="autoCrop" checked />
+          <span class="box" aria-hidden="true"></span>
+          <span class="check-text">動画の黒帯を自動でカット<em>（作成済みムービーの余白を除去）</em></span>
+        </label>
+      </div>
+
+      <!-- BGM -->
+      <div class="field">
+        <div class="field-head"><label>BGM（任意）</label></div>
+        <div class="bgm-row">
+          <button type="button" class="btn btn-line full" id="pickBgmBtn">🎵 音楽ファイルを選択</button>
+          <input type="file" id="bgmInput" accept="audio/*" hidden />
+        </div>
+        <div class="bgm-chip" id="bgmChip" hidden>
+          <span id="bgmName">—</span>
+          <button type="button" id="bgmClear" aria-label="BGMを外す">×</button>
+        </div>
+        <p class="bgm-note">動画の尺に自動でフィット（ループ＆終端フェードアウト）</p>
+      </div>
+    </aside>
+
+    <!-- ===== アクション & プログレス ===== -->
+    <section class="action panel">
+      <div class="action-row">
+        <button type="button" class="btn btn-roll" id="generateBtn" disabled>
+          <span class="rec-dot" aria-hidden="true"></span>
+          <span id="genLabel">ムービーを生成</span>
+        </button>
+        <button type="button" class="btn btn-ghost danger" id="abortBtn" hidden>■ 中止</button>
+        <button type="button" class="btn btn-line" id="resetBtn" title="選択した素材と生成結果をクリアして次の処理へ（設定・BGMは維持）">↺ リセット</button>
+        <p class="action-note" id="warn">画像・動画（MP4）を読み込むと生成できます。すべての処理はこの端末内で完結します。</p>
+      </div>
+      <div class="progress" id="progress" hidden>
+        <div class="prog-head">
+          <span class="tc" id="progressPhase">準備中…</span>
+          <span class="tc strong" id="progressPct">0%</span>
+        </div>
+        <div class="prog-track"><div class="prog-fill" id="progressBar"></div></div>
+        <code class="logline" id="logLine"></code>
+      </div>
+    </section>
+
+    <!-- ===== モニター：プレビュー ===== -->
+    <section class="monitor panel" id="monitor" hidden>
+      <h2 class="console-title">PREVIEW MONITOR</h2>
+      <div class="screen">
+        <video id="preview" controls playsinline></video>
+      </div>
+      <div class="monitor-foot">
+        <span class="tc" id="outMeta">—</span>
+        <a class="btn btn-amber" id="downloadBtn" download="pict-join.mp4">⬇ MP4 をダウンロード</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>PICT&#8209;JOIN</span> — フォルダ内の写真をその場でムービーに。
+    <a href="about.html">詳しく</a>
+  </footer>
+
+  <!--
+    ffmpeg.wasm v0.12（単一スレッドコア：COOP/COEP 不要、GitHub Pages でも動作）
+    loader と worker(814.ffmpeg.js) は同一オリジン必須（classic worker のクロスオリジン生成はブラウザが禁止）
+    のためローカル同梱。巨大な core wasm のみ CDN から blob 取得（app.js の CORE_BASE）。
+  -->
+  <script src="assets/vendor/ffmpeg.js"></script>
+  <script src="assets/vendor/ffmpeg-util.js"></script>
+  <script src="assets/video-builder.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
