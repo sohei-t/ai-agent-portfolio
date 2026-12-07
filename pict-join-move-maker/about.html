@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PICT-JOIN について</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Sora:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/style.css" />
+  <style>
+    .about { position: relative; z-index: 1; max-width: 820px; margin: 0 auto; padding: clamp(18px,3vw,34px); }
+    .about h2 { font-family: var(--display); letter-spacing: .04em; font-size: 2rem; margin: 36px 0 12px; }
+    .about h2:first-of-type { margin-top: 8px; }
+    .about p, .about li { color: #cfcabd; font-size: .95rem; }
+    .about a { color: var(--amber); }
+    .about .card { background: linear-gradient(180deg, var(--bg-2), var(--panel)); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 26px; margin: 16px 0; box-shadow: var(--shadow); }
+    .about ul { padding-left: 18px; } .about li { margin: 6px 0; }
+    .about code { font-family: var(--mono); background: #000; padding: 2px 7px; border-radius: 5px; color: var(--cyan); font-size: .82rem; }
+    .steps { counter-reset: s; list-style: none; padding: 0; }
+    .steps li { counter-increment: s; position: relative; padding-left: 44px; margin: 14px 0; }
+    .steps li::before { content: counter(s); position: absolute; left: 0; top: -2px; width: 30px; height: 30px; border-radius: 50%; background: var(--amber-soft); border: 1px solid var(--amber); color: var(--amber); display: grid; place-items: center; font-family: var(--mono); font-size: .85rem; }
+    .lang-en { display: none; } body.en .lang-ja { display: none; } body.en .lang-en { display: revert; }
+    .langtoggle { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+    .langtoggle button { background: transparent; color: var(--muted); border: none; padding: 7px 16px; cursor: pointer; font-family: var(--mono); font-size: .78rem; }
+    .langtoggle button.active { background: var(--amber); color: #1a1206; }
+    .backlink { color: var(--muted); text-decoration: none; font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <header class="masthead">
+    <div class="brand">
+      <div class="wordmark"><h1>PICT&#8209;JOIN</h1><p class="tagline lang-ja">このアプリについて</p><p class="tagline lang-en">About this app</p></div>
+    </div>
+    <nav class="mast-nav">
+      <div class="langtoggle" role="group" aria-label="language">
+        <button id="btn-ja" class="active" type="button">日本語</button>
+        <button id="btn-en" type="button">EN</button>
+      </div>
+      <a class="backlink" href="index.html">← <span class="lang-ja">アプリに戻る</span><span class="lang-en">Back to app</span></a>
+    </nav>
+  </header>
+
+  <main class="about">
+    <div class="lang-ja">
+      <h2>PICT-JOIN とは</h2>
+      <div class="card">
+        <p>フォルダの中にある写真や MP4 動画を、ブラウザだけで 1 本の <b>MP4 ムービー</b> につなぎ合わせるツールです。クロスフェードや Ken Burns（ズーム&パン）で動きをつけ、BGM も重ねられます。</p>
+        <p><b>写真も動画もどこにもアップロードされません。</b> 変換はすべてあなたの端末の中（ブラウザ内の WebAssembly 版 FFmpeg）で完結します。</p>
+      </div>
+
+      <h2>使い方</h2>
+      <div class="card">
+        <ol class="steps">
+          <li>写真・動画のフォルダ、またはファイルを <b>ドラッグ&ドロップ</b>（「フォルダを選択」「画像・動画を選択」ボタンでも可）。MP4 動画は「全編（最初から最後まで）」か「先頭から表示時間の秒数だけ」を選べます。元の音声は使いません。フォルダは<b>「直下のみ」</b>が既定で、チェックでサブフォルダも<b>再帰</b>読み込み。</li>
+          <li>フレームを<b>ドラッグで並べ替え</b>、不要なものは × で除外。並び順（名前/日時/ランダム）も選べます。</li>
+          <li>1 枚の<b>表示時間（1〜10 秒、既定 3 秒）</b>、<b>結合方法</b>、解像度、必要なら BGM を設定。</li>
+          <li><b>「ムービーを生成」</b>を押すと変換が始まり、完成後にプレビュー＆ダウンロードできます。</li>
+        </ol>
+      </div>
+
+      <h2>結合方法</h2>
+      <div class="card">
+        <ul>
+          <li><b>単純結合（既定）</b> — ハードカットでパッと切り替え。最速・最軽量。</li>
+          <li><b>クロスフェード</b> — 滑らかに溶けるように切替。スタイル（ディゾルブ/ワイプ/スライド/サークル ほか）も選択可。</li>
+          <li><b>Ken Burns（ズーム&パン）</b> — 静止画にゆっくりズーム/パンの動きをつける定番の演出。クリップ間はクロスフェードでつなぎます。</li>
+        </ul>
+        <p>縦横比の違う写真や動画は、余白を <b>黒帯</b> か <b>ぼかし背景</b> で埋められます（Ken Burns の写真は全面を覆うため不要。動画にはズームをかけず、この設定を使います）。「トリミング」を選ぶと余白なしで画面いっぱいに表示します。出力の向きは素材に合わせて自動で 16:9／9:16 を選び、作成済みムービーに入っている黒帯も自動でカットします。BGM は動画の尺に自動でフィット（ループ＋終端フェードアウト）します。</p>
+      </div>
+
+      <h2>技術</h2>
+      <div class="card">
+        <ul>
+          <li>変換エンジン: <code>@ffmpeg/ffmpeg</code>（WebAssembly 版 FFmpeg・単一スレッドコア）</li>
+          <li>動き/結合: FFmpeg の <code>xfade</code> / <code>zoompan</code> / <code>concat</code> フィルタ</li>
+          <li>前処理: Canvas で EXIF 向き補正＋縮小してから投入（メモリと速度を安定化）</li>
+          <li>フレームワーク非依存の素の HTML/CSS/JS。サーバ不要・完全ローカル動作。</li>
+        </ul>
+        <p>枚数が多い・高解像度の場合はブラウザ処理のため時間とメモリを要します。解像度を下げると安定します。</p>
+      </div>
+    </div>
+
+    <div class="lang-en">
+      <h2>What is PICT-JOIN</h2>
+      <div class="card">
+        <p>A tool that stitches the photos and MP4 videos in a folder into a single <b>MP4 movie</b> — entirely in your browser. Add motion with crossfades or Ken Burns (zoom &amp; pan), and overlay background music.</p>
+        <p><b>Your photos and videos are never uploaded.</b> All conversion runs locally on your device (FFmpeg compiled to WebAssembly).</p>
+      </div>
+
+      <h2>How to use</h2>
+      <div class="card">
+        <ol class="steps">
+          <li><b>Drag &amp; drop</b> a folder of photos/videos or individual files (or use the pick buttons). MP4 clips can be used in full or trimmed to the per-item duration; their original audio is dropped. Folders read <b>top-level only</b> by default; tick the box to read sub-folders <b>recursively</b>.</li>
+          <li><b>Reorder by dragging</b> frames, remove unwanted ones with ×. Choose sort order (name / date / random).</li>
+          <li>Set <b>per-item duration (1–10 s, default 3 s)</b>, the <b>join style</b>, resolution, and optional BGM.</li>
+          <li>Hit <b>“Generate”</b>; once done you can preview and download the MP4.</li>
+        </ol>
+      </div>
+
+      <h2>Join styles</h2>
+      <div class="card">
+        <ul>
+          <li><b>Simple cut (default)</b> — hard cuts. Fastest and lightest.</li>
+          <li><b>Crossfade</b> — smooth dissolves. Pick a style (dissolve / wipe / slide / circle, etc.).</li>
+          <li><b>Ken Burns</b> — slow zoom/pan motion on stills, with crossfades between clips.</li>
+        </ul>
+        <p>Photos and videos with different aspect ratios can be padded with <b>black bars</b> or a <b>blurred background</b>, or <b>cropped to fill</b> the frame. The output automatically switches between 16:9 and 9:16 to match your material, and black bars baked into existing movies are removed automatically. BGM auto-fits the movie length (loop + fade-out).</p>
+      </div>
+
+      <h2>Tech</h2>
+      <div class="card">
+        <ul>
+          <li>Engine: <code>@ffmpeg/ffmpeg</code> (FFmpeg via WebAssembly, single-thread core)</li>
+          <li>Motion/joins: FFmpeg <code>xfade</code> / <code>zoompan</code> / <code>concat</code> filters</li>
+          <li>Pre-processing: EXIF-orientation fix &amp; downscale on a Canvas before encoding</li>
+          <li>Plain HTML/CSS/JS, no framework, no server — fully local.</li>
+        </ul>
+      </div>
+    </div>
+
+    <p style="text-align:center;margin:34px 0 10px;"><a class="btn btn-amber" href="index.html" style="display:inline-block;"><span class="lang-ja">アプリを開く</span><span class="lang-en">Open the app</span></a></p>
+  </main>
+
+  <footer class="footer"><span>PICT&#8209;JOIN</span></footer>
+
+  <script>
+    var ja = document.getElementById('btn-ja'), en = document.getElementById('btn-en');
+    ja.addEventListener('click', function () { document.body.classList.remove('en'); document.documentElement.lang = 'ja'; ja.classList.add('active'); en.classList.remove('active'); });
+    en.addEventListener('click', function () { document.body.classList.add('en'); document.documentElement.lang = 'en'; en.classList.add('active'); ja.classList.remove('active'); });
+  </script>
+</body>
+</html>
