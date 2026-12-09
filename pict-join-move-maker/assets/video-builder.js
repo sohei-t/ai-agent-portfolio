@@ -334,7 +334,90 @@
     return args;
   }
 
+  /** 画像の重ね貼り：位置とサイズのプリセット */
+  var OVERLAY_POSITIONS = { tr: '右上', br: '右下', tl: '左上', bl: '左下' };
+  var OVERLAY_SIZES = { s: { ratio: 0.2, label: '小' }, m: { ratio: 0.3, label: '中' }, l: { ratio: 0.4, label: '大' } };
+
+  /**
+   * 重ねる画像の箱（画像は縦横比を保ったまま、この箱に収まる最大サイズ）と端からの余白。
+   * 箱 = 動画の幅×ratio, 高さ×ratio（元スクリプトの「動画サイズの30%」と同じ考え方）。
+   */
+  function overlayBox(w, h, size) {
+    var r = (OVERLAY_SIZES[size] || OVERLAY_SIZES.m).ratio;
+    return { w: even(w * r), h: even(h * r), margin: Math.max(4, Math.round(Math.min(w, h) * 0.02)) };
+  }
+
+  /**
+   * 完成した動画に画像を重ねる引数（仕上げの1パス）。音声はそのままコピー。
+   * opts = { input, image, width, height, position:'tr'|'br'|'tl'|'bl', size:'s'|'m'|'l', fps, crf, output }
+   */
+  function buildOverlayArgs(opts) {
+    var b = overlayBox(opts.width, opts.height, opts.size);
+    var m = b.margin;
+    var pos = OVERLAY_POSITIONS[opts.position] ? opts.position : 'tr';
+    var x = pos.charAt(1) === 'r' ? 'main_w-overlay_w-' + m : String(m);
+    var y = pos.charAt(0) === 'b' ? 'main_h-overlay_h-' + m : String(m);
+    var fc = '[1:v]scale=' + b.w + ':' + b.h + ':force_original_aspect_ratio=decrease,format=rgba[lg];' +
+      '[0:v][lg]overlay=' + x + ':' + y + ':shortest=1,format=yuv420p[v]';
+    var args = ['-i', opts.input, '-loop', '1', '-i', opts.image, '-filter_complex', fc,
+      '-map', '[v]', '-map', '0:a?'];
+    args.push.apply(args, encodeArgs(opts.fps || 30, opts.crf));
+    args.push('-c:a', 'copy', '-shortest', '-y', opts.output || 'overlay.mp4');
+    return args;
+  }
+
+  /** BGM と動画の長さの合わせ方 */
+  var BGM_FITS = {
+    video:     '動画の長さで止める',
+    loopBgm:   'BGM をくり返す（動画の長さ）',
+    loopVideo: '動画をくり返す（BGM の長さ）'
+  };
+
+  /** 完成尺：loopVideo は BGM の長さ（ただし動画より短くはしない）、それ以外は動画の長さ */
+  function bgmTotal(fit, videoDur, bgmDur) {
+    var v = num(videoDur, 0), b = num(bgmDur, 0);
+    var t = (fit === 'loopVideo' && b > v) ? b : v;
+    return Math.round(t * 1000) / 1000;
+  }
+
+  /** 終わりのフェードアウト秒数（ゆっくり 4 秒。短い動画は全体の 3 割まで） */
+  function bgmFadeOut(total) {
+    return Math.max(0.3, Math.round(Math.min(4, total * 0.3) * 1000) / 1000);
+  }
+
+  /**
+   * 完成した（無音の）動画に BGM を合成する引数。映像は再エンコードしない（-c:v copy）。
+   * opts = { input, audio, fit:'video'|'loopBgm'|'loopVideo', videoDur, bgmDur, output }
+   *   video     : 動画の長さ。BGM が長ければ途中で止める（短ければ 1 回流して終わり）
+   *   loopBgm   : 動画の長さ。BGM が短ければくり返す
+   *   loopVideo : BGM の長さ。動画が短ければくり返す
+   *  どれも最初は 1 秒でフェードイン、最後はゆっくりフェードアウト。
+   */
+  function buildBgmArgs(opts) {
+    var fit = BGM_FITS[opts.fit] ? opts.fit : 'video';
+    var total = bgmTotal(fit, opts.videoDur, opts.bgmDur);
+    var f = bgmFadeOut(total);
+    var st = Math.max(0, Math.round((total - f) * 1000) / 1000);
+    var args = [];
+    if (fit === 'loopVideo' && total > num(opts.videoDur, 0)) args.push('-stream_loop', '-1');
+    args.push('-i', opts.input);
+    if (fit === 'loopBgm') args.push('-stream_loop', '-1');
+    args.push('-i', opts.audio,
+      '-map', '0:v:0', '-map', '1:a:0',
+      '-af', 'afade=t=in:d=1,afade=t=out:st=' + st + ':d=' + f,
+      '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k',
+      '-t', String(total), '-movflags', '+faststart', '-y', opts.output || 'final.mp4');
+    return args;
+  }
+
   var api = {
+    BGM_FITS: BGM_FITS,
+    bgmTotal: bgmTotal,
+    buildBgmArgs: buildBgmArgs,
+    OVERLAY_POSITIONS: OVERLAY_POSITIONS,
+    OVERLAY_SIZES: OVERLAY_SIZES,
+    overlayBox: overlayBox,
+    buildOverlayArgs: buildOverlayArgs,
     RESOLUTIONS: RESOLUTIONS,
     TRANSITIONS: TRANSITIONS,
     clampDuration: clampDuration,
