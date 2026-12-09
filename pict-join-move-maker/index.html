@@ -189,17 +189,54 @@
       </div>
 
       <!-- BGM -->
-      <div class="field">
+      <div class="field" id="bgmField">
         <div class="field-head"><label>BGM（任意）</label></div>
         <div class="bgm-row">
-          <button type="button" class="btn btn-line full" id="pickBgmBtn">🎵 音楽ファイルを選択</button>
-          <input type="file" id="bgmInput" accept="audio/*" hidden />
+          <button type="button" class="btn btn-line full" id="pickBgmBtn">🎵 音楽・動画ファイルを選択 / ここにドロップ</button>
+          <input type="file" id="bgmInput" accept="audio/*,video/mp4,video/quicktime,.mp4,.m4v,.mov" hidden />
         </div>
         <div class="bgm-chip" id="bgmChip" hidden>
           <span id="bgmName">—</span>
           <button type="button" id="bgmClear" aria-label="BGMを外す">×</button>
         </div>
-        <p class="bgm-note">動画の尺に自動でフィット（ループ＆終端フェードアウト）</p>
+        <div id="bgmOpts" hidden>
+          <div class="field-head sub"><label>長さの合わせ方</label></div>
+          <div class="seg" id="bgmFitSeg">
+            <label class="seg-item selected"><input type="radio" name="bgmfit" value="video" checked /><span>動画で止める</span></label>
+            <label class="seg-item"><input type="radio" name="bgmfit" value="loopBgm" /><span>BGMをくり返す</span></label>
+            <label class="seg-item"><input type="radio" name="bgmfit" value="loopVideo" /><span>動画をくり返す</span></label>
+          </div>
+        </div>
+        <p class="bgm-note">動画ファイル（mp4 / mov）を選ぶと、その音声だけを BGM に使います。動画で止める：動画の長さで BGM を止める ／ BGMをくり返す：動画が終わるまで BGM をくり返す ／ 動画をくり返す：BGM が終わるまで動画をくり返す（BGM の長さの動画になる）。どれも最後はゆっくりフェードアウト</p>
+      </div>
+
+      <!-- 画像の重ね貼り（ロゴ・サムネ等） -->
+      <div class="field" id="overlayField">
+        <div class="field-head"><label>画像を重ねる（任意）</label></div>
+        <div class="bgm-row">
+          <button type="button" class="btn btn-line full" id="pickOverlayBtn">🖼 重ねる画像を選択 / ここにドロップ</button>
+          <input type="file" id="overlayInput" accept="image/*" hidden />
+        </div>
+        <div class="bgm-chip" id="overlayChip" hidden>
+          <span id="overlayName">—</span>
+          <button type="button" id="overlayClear" aria-label="重ねる画像を外す">×</button>
+        </div>
+        <div id="overlayOpts">
+          <div class="field-head sub"><label>位置</label></div>
+          <div class="seg" id="ovPosSeg">
+            <label class="seg-item"><input type="radio" name="ovpos" value="tl" /><span>左上</span></label>
+            <label class="seg-item selected"><input type="radio" name="ovpos" value="tr" checked /><span>右上</span></label>
+            <label class="seg-item"><input type="radio" name="ovpos" value="bl" /><span>左下</span></label>
+            <label class="seg-item"><input type="radio" name="ovpos" value="br" /><span>右下</span></label>
+          </div>
+          <div class="field-head sub"><label>大きさ</label></div>
+          <div class="seg" id="ovSizeSeg">
+            <label class="seg-item"><input type="radio" name="ovsize" value="s" /><span>小</span></label>
+            <label class="seg-item selected"><input type="radio" name="ovsize" value="m" checked /><span>中</span></label>
+            <label class="seg-item"><input type="radio" name="ovsize" value="l" /><span>大</span></label>
+          </div>
+        </div>
+        <p class="bgm-note">完成した動画の隅に、最初から最後まで表示します（PNG の透明部分はそのまま透けます）。大きさは画面の 20% / 30% / 40% の枠に収まるサイズ。画像を選ばなくても、位置と大きさはコマンド版（フォルダ内の画像を貼るとき）に使われます</p>
       </div>
     </aside>
 
@@ -211,7 +248,7 @@
           <span id="genLabel">ムービーを生成</span>
         </button>
         <button type="button" class="btn btn-ghost danger" id="abortBtn" hidden>■ 中止</button>
-        <button type="button" class="btn btn-line" id="resetBtn" title="選択した素材と生成結果をクリアして次の処理へ（設定・BGMは維持）">↺ リセット</button>
+        <button type="button" class="btn btn-line" id="resetBtn" title="選択した素材・重ねる画像と生成結果をクリアして次の処理へ（設定・BGMは維持）">↺ リセット</button>
         <p class="action-note" id="warn">画像・動画（MP4）を読み込むと生成できます。すべての処理はこの端末内で完結します。</p>
       </div>
       <div class="progress" id="progress" hidden>
