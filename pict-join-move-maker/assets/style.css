@@ -267,6 +267,7 @@ input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border-radius
 .seg-item { flex: 1; text-align: center; padding: 8px; border-radius: 7px; cursor: pointer; font-size: .82rem; color: var(--muted); transition: .18s; position: relative; }
 .seg-item input { position: absolute; opacity: 0; }
 .seg-item.selected { background: var(--amber); color: #1a1206; font-weight: 600; }
+#ovPosSeg { display: grid; grid-template-columns: 1fr 1fr; max-width: 240px; }
 
 /* bgm */
 #bgmField.drag #pickBgmBtn, #overlayField.drag #pickOverlayBtn { border-color: var(--amber); background: var(--amber-soft); }
