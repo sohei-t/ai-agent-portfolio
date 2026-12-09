@@ -51,6 +51,7 @@
   // ---------- state ----------
   var items = [];          // { id, file(Blob), name, size, lastModified, url, kind:'image'|'video' }
   var bgmFile = null;
+  var overlayFile = null;
   var seq = 0;
   var busy = false;
   var aborting = false;
@@ -697,6 +698,35 @@
     });
   }
 
+  // 重ねる画像を「向き補正＋枠に収まる大きさ」の PNG にする（透明部分を保持）
+  function overlayPng(file, s) {
+    var size = radioVal('ovsize') || 'm';
+    var box = VideoBuilder.overlayBox(s.width, s.height, size);
+    return loadBitmap(file).then(function (bmp) {
+      var sc = Math.min(box.w / bmp.width, box.h / bmp.height);
+      var w = Math.max(2, Math.round(bmp.width * sc / 2) * 2), h = Math.max(2, Math.round(bmp.height * sc / 2) * 2);
+      var c = makeCanvas(w, h), ctx = c.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(bmp, 0, 0, w, h);
+      if (bmp.close) bmp.close();
+      return canvasToBlob(c, 'image/png');
+    }).then(function (b) { return b.arrayBuffer(); }).then(function (buf) { return new Uint8Array(buf); });
+  }
+
+  // 音楽ファイルの長さ（秒）。読めなければ 0
+  function audioDuration(file) {
+    return new Promise(function (res) {
+      var a = new Audio(), u = URL.createObjectURL(file), done = false;
+      var fin = function (d) { if (done) return; done = true; URL.revokeObjectURL(u); res(isFinite(d) && d > 0 ? d : 0); };
+      a.preload = 'metadata';
+      a.onloadedmetadata = function () { fin(a.duration); };
+      a.onerror = function () { fin(0); };
+      setTimeout(function () { fin(0); }, 8000);
+      a.src = u;
+    });
+  }
+
   function audioExt(file) {
     var m = (file.name || '').match(/\.[a-z0-9]+$/i);
     return m ? m[0].toLowerCase() : '.mp3';
@@ -742,18 +772,12 @@
     var units = planUnits(s);
     var n = items.length;
     // 結合が必要か（セグメントが複数、または全編動画1本に BGM を重ねる場合）
-    var needConcat = units.length > 1 || (!!bgmFile && units[0].type === 'video');
+    var needConcat = units.length > 1;   // BGM は最後に別工程で合成する
     var span = needConcat ? 86 : 94;
     var totalCost = units.reduce(function (a, u) { return a + u.cost; }, 0);
     var doneCost = 0, done = 0;
     function prog(unit, p, label) { setProgress(4 + span * Math.min(1, (doneCost + p * unit.cost) / totalCost), label); }
 
-    // BGM（単一パスはインライン、結合時はそこで合成）
-    var audioName = null, audioData = null;
-    if (bgmFile) {
-      audioName = 'bgm' + audioExt(bgmFile);
-      audioData = await FFmpegUtil.fetchFile(bgmFile);
-    }
 
     var segs = {};   // セグメント名 → データ（結合時）
     var segNames = [];
@@ -800,13 +824,11 @@
         checkAbort();
         var args = VideoBuilder.buildArgs({
           inputs: inputs, kinds: kinds,
-          audio: needConcat ? null : audioName,     // 単一パスはインライン、結合時はそこで合成
           mode: s.mode, duration: s.duration, transitionDur: s.transitionDur,
           transition: s.transition, background: s.background,
           composited: s.mode !== 'kenburns',          // simple/crossfade は Canvas 合成済み → 素通し
           width: s.width, height: s.height, fps: s.fps, output: segOut
         });
-        if (!needConcat && audioName) files[audioName] = audioData;
         progressHook = (function (un, tg) {
           return function (p) { prog(un, 0.4 + 0.6 * p, tg + 'エンコード中… ' + Math.round(p * 100) + '%'); };
         })(unit, tag);
@@ -825,10 +847,43 @@
       setProgress(92, '結合中…（無劣化）');
       var listText = segNames.map(function (x) { return "file '" + x + "'"; }).join('\n') + '\n';
       segs['concat.txt'] = new TextEncoder().encode(listText);
-      if (audioName) segs[audioName] = audioData;
-      var cargs = VideoBuilder.buildConcatArgs({ list: 'concat.txt', audio: audioName, total: total, output: 'output.mp4' });
+      var cargs = VideoBuilder.buildConcatArgs({ list: 'concat.txt', audio: null, total: total, output: 'output.mp4' });
       out = await runIsolated({ args: cargs, files: segs, output: 'output.mp4', what: '結合' });
       segs = null;
+    }
+
+    // 仕上げ：画像を隅に重ねる（完成動画をもう一度エンコード）
+    if (overlayFile) {
+      checkAbort();
+      var ovFiles = { 'base.mp4': out, 'overlay.png': await overlayPng(overlayFile, s) };
+      out = null;
+      progressHook = function (p) { setProgress(90 + 8 * p, '画像を重ねています… ' + Math.round(p * 100) + '%'); };
+      setProgress(90, '画像を重ねています…');
+      out = await runIsolated({
+        args: VideoBuilder.buildOverlayArgs({
+          input: 'base.mp4', image: 'overlay.png', width: s.width, height: s.height, fps: s.fps,
+          position: radioVal('ovpos') || 'tr', size: radioVal('ovsize') || 'm', output: 'final.mp4'
+        }),
+        files: ovFiles, output: 'final.mp4', what: '画像の重ね貼り'
+      });
+      progressHook = null; ovFiles = null;
+    }
+
+    // BGM の合成（映像はそのままコピーなので速い）
+    if (bgmFile) {
+      checkAbort();
+      setProgress(98, 'BGM を合成中…');
+      var bgmDur = await audioDuration(bgmFile);
+      var fit = radioVal('bgmfit') || 'video';
+      var audioName = 'bgm' + audioExt(bgmFile);
+      var bf = { 'base.mp4': out };
+      bf[audioName] = await FFmpegUtil.fetchFile(bgmFile);
+      out = await runIsolated({
+        args: VideoBuilder.buildBgmArgs({ input: 'base.mp4', audio: audioName, fit: fit, videoDur: total, bgmDur: bgmDur, output: 'withbgm.mp4' }),
+        files: bf, output: 'withbgm.mp4', what: 'BGM の合成'
+      });
+      bf = null;
+      total = VideoBuilder.bgmTotal(fit, total, bgmDur);
     }
 
     setProgress(98, '仕上げ中…');
@@ -904,10 +959,11 @@
     if (resetBtn) resetBtn.disabled = b;
   }
 
-  // リセット: 画像と生成結果をクリアして次の処理へ（設定・BGMは維持）
+  // リセット: 素材・重ねる画像・生成結果をクリアして次の処理へ（設定・BGMは維持。BGM は × でのみ外す）
   function resetAll() {
     if (busy) return;
     clearAll(); // 画像を全消去（objectURL も解放）
+    if (overlayFile) clearOverlay();
     if (lastVideoURL) { URL.revokeObjectURL(lastVideoURL); lastVideoURL = null; }
     try { preview.pause(); } catch (_) {}
     preview.removeAttribute('src');
@@ -1054,11 +1110,78 @@
   });
 
   // BGM
+  // 欄にファイルを1つドロップして選べるようにする（素材欄へは追加しない）
+  function dropField(field, accept, onFile, rejectMsg) {
+    var depth = 0;
+    field.addEventListener('dragenter', function (e) { e.preventDefault(); depth++; field.classList.add('drag'); });
+    field.addEventListener('dragover', function (e) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+    field.addEventListener('dragleave', function () { if (--depth <= 0) { depth = 0; field.classList.remove('drag'); } });
+    field.addEventListener('drop', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      depth = 0; field.classList.remove('drag');
+      var fs = Array.prototype.slice.call((e.dataTransfer && e.dataTransfer.files) || []);
+      var f = fs.filter(accept)[0];
+      if (f) onFile(f); else if (fs.length) setNote(rejectMsg, true);
+    });
+  }
+  var AUDIO_RE = /\.(mp3|m4a|aac|wav|ogg|oga|flac|opus|aiff?|mp4|m4v|mov)$/i;   // 動画は音声だけ使う
+  function isAudio(f) { return (f.type && f.type.indexOf('audio/') === 0) || AUDIO_RE.test(f.name || ''); }
+  // ローカル起動時は選んだファイルのコピーを保存 → コマンド版（./pictjoin）が省略時に使う
+  function saveCopy(api, f) {
+    if (!IS_LOCAL) return;
+    fetch(api, { method: f ? 'PUT' : 'DELETE', headers: f ? { 'X-Filename': encodeURIComponent(f.name) } : {}, body: f || undefined })
+      .catch(function () { /* 古い起動スクリプトでは保存先が無い → 無視 */ });
+  }
+  function restoreCopy(api, apply) {
+    if (!IS_LOCAL) return;
+    fetch(api, { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) return;
+      var name = decodeURIComponent(r.headers.get('X-Filename') || 'file');
+      return r.blob().then(function (b) { apply(new File([b], name, { type: b.type })); });
+    }).catch(function () {});
+  }
+  function setBgm(f, fromServer) {
+    bgmFile = f; bgmName.textContent = f.name; bgmChip.hidden = false; $('bgmOpts').hidden = false;
+    if (!fromServer) saveCopy('/api/bgm', f);
+  }
+
   $('pickBgmBtn').addEventListener('click', function () { bgmInput.click(); });
+  dropField($('bgmField'), isAudio, function (f) { bgmInput.value = ''; setBgm(f); },
+    'BGM に使えるのは音楽ファイル（mp3 / m4a / wav など）か動画ファイル（mp4 / mov）だけです');
   bgmInput.addEventListener('change', function () {
-    if (bgmInput.files && bgmInput.files[0]) { bgmFile = bgmInput.files[0]; bgmName.textContent = bgmFile.name; bgmChip.hidden = false; }
+    if (bgmInput.files && bgmInput.files[0]) setBgm(bgmInput.files[0]);
   });
-  $('bgmClear').addEventListener('click', function () { bgmFile = null; bgmChip.hidden = true; bgmInput.value = ''; });
+  function clearBgm() {
+    bgmFile = null; bgmChip.hidden = true; bgmInput.value = ''; $('bgmOpts').hidden = true;
+    saveCopy('/api/bgm', null);
+  }
+  $('bgmClear').addEventListener('click', clearBgm);
+
+  // 重ねる画像
+  var overlayInput = $('overlayInput');
+  $('pickOverlayBtn').addEventListener('click', function () { overlayInput.click(); });
+  function setOverlay(f, fromServer) {
+    overlayFile = f;
+    $('overlayName').textContent = f.name; $('overlayChip').hidden = false;
+    if (!fromServer) saveCopy('/api/overlay', f);
+  }
+  overlayInput.addEventListener('change', function () {
+    if (overlayInput.files && overlayInput.files[0]) setOverlay(overlayInput.files[0]);
+  });
+  dropField($('overlayField'), isImage, function (f) { overlayInput.value = ''; setOverlay(f); },
+    '重ねられるのは画像ファイル（jpg / png など）だけです');
+  function clearOverlay() {
+    overlayFile = null; overlayInput.value = ''; $('overlayChip').hidden = true;
+    saveCopy('/api/overlay', null);
+  }
+  $('overlayClear').addEventListener('click', clearOverlay);
+  ['ovPosSeg', 'ovSizeSeg', 'bgmFitSeg'].forEach(function (id) {
+    $(id).querySelectorAll('input').forEach(function (el) {
+      el.addEventListener('change', function () {
+        $(id).querySelectorAll('.seg-item').forEach(function (c) { c.classList.toggle('selected', c.querySelector('input').checked); });
+      });
+    });
+  });
 
   generateBtn.addEventListener('click', generate);
   if (abortBtn) abortBtn.addEventListener('click', abortGenerate);
@@ -1081,7 +1204,68 @@
     el.style.backgroundSize = pct + '% 100%';
   }
 
+  // ============================================================
+  //  設定の共有（ローカル起動時のみ）
+  //  launch_app.command のサーバ経由で project/pictjoin-settings.json に保存し、
+  //  コマンド版（./pictjoin）が同じ設定で動けるようにする。次回起動時はこの設定を復元。
+  // ============================================================
+  var IS_LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  var restoring = false, saveTimer = null;
+  function radioVal(name) { var el = document.querySelector('input[name="' + name + '"]:checked'); return el ? el.value : null; }
+  function sharedSettings() {
+    return {
+      mode: radioVal('mode'), duration: parseFloat(durationRange.value),
+      transition: transitionSelect.value, transitionDur: parseFloat(transRange.value),
+      background: radioVal('bg'), resolution: resSelect.value, orient: radioVal('orient'),
+      videoLen: radioVal('vlen'), autoCrop: autoCrop.checked, sort: sortSelect.value,
+      overlayPosition: radioVal('ovpos'), overlaySize: radioVal('ovsize'), bgmFit: radioVal('bgmfit')
+    };
+  }
+  function saveShared() {
+    if (!IS_LOCAL || restoring) return;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () {
+      fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sharedSettings()) })
+        .catch(function () { /* 古い起動スクリプトでは保存先が無い → 無視 */ });
+    }, 300);
+  }
+  function setRadio(name, v) {
+    var el = v != null && document.querySelector('input[name="' + name + '"][value="' + v + '"]');
+    if (el && !el.checked) { el.checked = true; el.dispatchEvent(new Event('change')); }
+  }
+  function setValue(el, v, ev) {
+    if (v == null || String(el.value) === String(v)) return;
+    el.value = v;
+    if (String(el.value) === String(v)) el.dispatchEvent(new Event(ev));
+  }
+  function restoreShared() {
+    if (!IS_LOCAL) return;
+    fetch('/api/settings', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (c) {
+        if (!c) return;
+        restoring = true;
+        setRadio('mode', c.mode); setRadio('bg', c.background); setRadio('orient', c.orient); setRadio('vlen', c.videoLen);
+        setRadio('ovpos', c.overlayPosition); setRadio('ovsize', c.overlaySize); setRadio('bgmfit', c.bgmFit);
+        setValue(durationRange, c.duration, 'input');
+        setValue(transRange, c.transitionDur, 'input');
+        setValue(transitionSelect, c.transition, 'change');
+        setValue(resSelect, c.resolution, 'change');
+        setValue(sortSelect, c.sort, 'change');
+        if (typeof c.autoCrop === 'boolean' && autoCrop.checked !== c.autoCrop) { autoCrop.checked = c.autoCrop; autoCrop.dispatchEvent(new Event('change')); }
+        restoring = false;
+      })
+      .catch(function () { restoring = false; });
+  }
+  [durationRange, transRange].forEach(function (el) { el.addEventListener('input', saveShared); });
+  [transitionSelect, resSelect, autoCrop, sortSelect].forEach(function (el) { el.addEventListener('change', saveShared); });
+  document.querySelectorAll('input[name="mode"],input[name="bg"],input[name="orient"],input[name="vlen"],input[name="ovpos"],input[name="ovsize"],input[name="bgmfit"]')
+    .forEach(function (el) { el.addEventListener('change', saveShared); });
+
   // 初期化
+  restoreShared();
+  restoreCopy('/api/bgm', function (f) { if (!bgmFile) setBgm(f, true); });
+  restoreCopy('/api/overlay', function (f) { if (!overlayFile) setOverlay(f, true); });
   syncRangeFill(durationRange); syncRangeFill(transRange);
   durationValue.textContent = parseFloat(durationRange.value).toFixed(1) + 's';
   transValue.textContent = parseFloat(transRange.value).toFixed(1) + 's';
