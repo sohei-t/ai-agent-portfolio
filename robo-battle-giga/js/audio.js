@@ -2,10 +2,19 @@
 'use strict';
 const Sound = {
   ctx: null, muted: false, last: {}, intensity: 1, song: null,
-  unlock() { if (!this.ctx) this.init(); if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); },
+  /* phones: only a finished tap may start audio, the ring/silent switch mutes the default session, and a context can die silently */
+  unlock(gesture = true) {
+    if (!gesture && !this.ctx) return; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { }
+    if (Input.touch && gesture) { if (!this.keep) { const a = this.keep = document.createElement('audio'); a.loop = true; a.setAttribute('playsinline', ''); a.src = this.silence(); } if (this.keep.paused) { const q = this.keep.play(); if (q) q.catch(() => { }); } }
+    const now = performance.now(), C = this.ctx; if (gesture && C && now - (this.chkT || now) > 900) { if (C.currentTime === this.chkC || C.state === 'closed') { if (C.state !== 'closed') C.close().catch(() => { }); this.ctx = null; this.rebuilt = (this.rebuilt || 0) + 1; } this.chkT = 0; }
+    if (!this.ctx) { this.init(); this.last = {}; this.next = 0; this.cT = 0; this.chkT = 0; const s = this.ctx.createBufferSource(); s.buffer = this.ctx.createBuffer(1, 1, this.ctx.sampleRate); s.connect(this.ctx.destination); s.start(0); }
+    if (!this.chkT) { this.chkT = now; this.chkC = this.ctx.currentTime; } if (this.ctx.state !== 'running') { const q = this.ctx.resume(); if (q) q.catch(() => { }); }
+  },
+  silence() { const n = 4000, b = new Uint8Array(44 + n), v = new DataView(b.buffer), s = (o, t) => { for (let i = 0; i < t.length; i++) b[o + i] = t.charCodeAt(i); }; s(0, 'RIFF'); v.setUint32(4, 36 + n, true); s(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); s(36, 'data'); v.setUint32(40, n, true); b.fill(128, 44); return URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); },
+  sleep() { if (this.ctx) this.ctx.suspend(); if (this.keep) this.keep.pause(); this.chkT = 0; },
   init(ctx) {
     const C = this.ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
-    this.master = C.createGain(); this.master.gain.value = this.muted ? 0 : .8;
+    this.master = C.createGain(); this.master.gain.value = this.muted ? 0 : .5;
     const comp = C.createDynamicsCompressor(); comp.threshold.value = -14; comp.knee.value = 12; comp.ratio.value = 6; comp.attack.value = .003; comp.release.value = .16;
     this.master.connect(comp); comp.connect(C.destination);
     this.sfx = C.createGain(); this.sfx.gain.value = 1.45; this.sfx.connect(this.master);
@@ -16,8 +25,8 @@ const Sound = {
     const nb = this.noiseBuf = C.createBuffer(1, C.sampleRate * 2, C.sampleRate); const nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
     const sh = this.shaper = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; sh[i] = Math.tanh(x * 3.2); }
   },
-  setMute(m) { this.muted = m; if (this.master) this.master.gain.setTargetAtTime(m ? 0 : .8, this.ctx.currentTime, .02); },
-  ok(k, gap) { if (!this.ctx || this.ctx.state === 'suspended') return false; const t = this.ctx.currentTime; if (t - (this.last[k] || -9) < gap) return false; this.last[k] = t; return true; },
+  setMute(m) { this.muted = m; if (this.master) this.master.gain.setTargetAtTime(m ? 0 : .5, this.ctx.currentTime, .02); },
+  ok(k, gap) { if (!this.ctx || this.ctx.state !== 'running') return false; const t = this.ctx.currentTime; if (t - (this.last[k] || -9) < gap) return false; this.last[k] = t; return true; },
   osc(type, f0, f1, d, v, o = {}) {
     const C = this.ctx, t = o.at || C.currentTime + (o.dl || 0), g = C.createGain(), s = C.createOscillator(); s.type = type; s.frequency.setValueAtTime(Math.max(20, f0), t); s.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + (o.sweep || d));
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + (o.a || .003)); g.gain.exponentialRampToValueAtTime(.0004, t + d);

@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#04060b"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="GIGA">
 <meta property="og:title" content="ROBO BATTLE GIGA"><meta property="og:description" content="壊せ。喰らえ。デカくなれ。">
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css?v=a036ab831e">
+<link rel="stylesheet" href="style.css?v=904418e5a6">
 </head>
 <body>
 <canvas id="gl"></canvas>
@@ -35,7 +35,7 @@
 <section id="title">
   <div class="logo"><span>ROBO BATTLE</span><strong>GIGA</strong><p>壊せ。喰らえ。<em>デカくなれ。</em></p></div>
   <div class="menu"><div id="diffs"></div><button id="btnStart" class="big"></button>
-    <div class="row"><button id="btnHg" class="sub">格納庫（永久強化）</button><button id="btnHow" class="sub">操作</button><button id="btnSnd" class="sub">音 ON</button><button id="btnFs" class="sub">全画面</button></div>
+    <div class="row"><button id="btnHg" class="sub">格納庫（永久強化）</button><button id="btnDemo" class="sub demo">▶ 遊び方（デモ）</button><button id="btnHow" class="sub">操作一覧</button><button id="btnSnd" class="sub">音 ON</button><button id="btnTest" class="sub">音テスト</button><button id="btnFs" class="sub">全画面</button></div>
     <div id="bestline"></div></div>
 </section>
 <section id="cards"><h2 id="cardT"></h2><div id="cardBox"></div><button id="reroll" class="sub"></button></section>
@@ -44,24 +44,26 @@
 <section id="result"><h2 id="resT"></h2><small>最終身長</small><b id="resH"></b><p id="resM"></p><div id="resS"></div><div id="resG"></div><div class="rb"><button id="btnCont" class="big"></button><button id="btnAgain" class="sub"></button><button id="btnTitle" class="sub">タイトル</button></div></section>
 <section id="hangar"><h2>格納庫<i>コアで永久に強くなる</i></h2><div class="gold">コア <b id="hgG"></b></div><div id="hgL"></div><button class="back sub">← もどる</button></section>
 <section id="howto"><h2>操作</h2>
-<div class="hw tch"><div><kbd>左側</kbd><span>どこでもなぞると移動</span></div><div><kbd>攻撃</kbd><span>押しっぱなしで連続技。上に倒すと打ち上げ</span></div><div><kbd>避ける</kbd><span>赤い輪が閉じたら押す</span></div><div><kbd>ジャンプ</kbd><span>空中でもう1回</span></div><div><kbd>ビーム</kbd><span>長押しでメガビーム</span></div><div><kbd>巨大化</kbd><span>ゲージ満タンで出現</span></div><div class="tip">赤いものは、すべて敵の攻撃。</div></div>
+<div class="hw tch"><div><kbd>左側</kbd><span>どこでもなぞると移動</span></div><div><kbd>攻撃</kbd><span>押しっぱなしで連続技。上に倒すと打ち上げ</span></div><div><kbd>避ける</kbd><span>赤い輪が閉じたら押す</span></div><div><kbd>ジャンプ</kbd><span>空中でもう1回</span></div><div><kbd>ビーム</kbd><span>長押しでメガビーム</span></div><div><kbd>巨大化</kbd><span>ゲージ満タンで出現</span></div><div class="tip">赤い光と輪は、すべて敵の攻撃。</div></div>
 <div class="hw kb">
   <div><kbd>←</kbd><kbd>→</kbd><span>移動（A / D も可）</span></div><div><kbd>Space</kbd><span>ジャンプ。空中でもう1回</span></div>
   <div><kbd>Z</kbd><span>格闘。3発目のキックで敵を弾にする</span></div><div><kbd>↑</kbd>＋<kbd>Z</kbd><span>打ち上げ</span></div>
   <div><kbd>↓</kbd>＋<kbd>Z</kbd><span>空中から急降下、地面を割る</span></div><div><kbd>X</kbd><span>ビーム。長押しでメガビーム</span></div>
   <div><kbd>C</kbd><span>よける。赤い輪が閉じたら押す</span></div><div><kbd>V</kbd><span>超巨大化（ゲージ満タン時）</span></div>
-  <div class="tip">赤いものは、すべて敵の攻撃。弾は殴ると打ち返せる。ボスは黄ゲージを満たすと BREAK。</div></div><button class="back sub">← もどる</button></section>
+  <div class="tip">赤い光と輪は、すべて敵の攻撃。弾は殴ると打ち返せる。ボスは黄ゲージを満たすと BREAK。</div></div><button class="back sub">← もどる</button></section>
 
 <div id="cue"></div><div id="lesson"></div>
 <div id="pads"><div id="stick"><i class="l"></i><i class="r"></i><div id="knob"></div><span>移動</span></div>
   <div class="pb pa" data-act="atk"><b>攻撃</b></div><div class="pb pd" id="padDash" data-act="dash"><b>避ける</b></div><div class="pb pj" data-act="jump"><b>ジャンプ</b></div><div class="pb px" data-act="beam"><b>ビーム</b></div><div class="pb po" id="padOd" data-act="od"><b>巨大化</b></div></div>
+<div id="demo"><div id="dspot"></div><div id="dno"></div><button class="sub" id="dend" data-d="end">✕ 終わる</button><div id="dkeys"></div><div id="dbox"></div></div>
 <div id="rot">横向きにすると、敵が見やすくなります</div>
-<script src="js/sprites.js?v=a036ab831e"></script>
-<script src="js/core.js?v=a036ab831e"></script>
-<script src="js/audio.js?v=a036ab831e"></script>
-<script src="js/data.js?v=a036ab831e"></script>
-<script src="js/game.js?v=a036ab831e"></script>
-<script src="js/draw.js?v=a036ab831e"></script>
-<script src="js/ui.js?v=a036ab831e"></script>
+<script src="js/sprites.js?v=904418e5a6"></script>
+<script src="js/core.js?v=904418e5a6"></script>
+<script src="js/audio.js?v=904418e5a6"></script>
+<script src="js/data.js?v=904418e5a6"></script>
+<script src="js/game.js?v=904418e5a6"></script>
+<script src="js/draw.js?v=904418e5a6"></script>
+<script src="js/demo.js?v=904418e5a6"></script>
+<script src="js/ui.js?v=904418e5a6"></script>
 </body>
 </html>

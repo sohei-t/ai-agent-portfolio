@@ -7,7 +7,7 @@ const cx = o => o.x, cy = o => o.y - o.h / 2;
 const COL = { w: [1, 1, 1], fire: [1, .74, .34], cyan: [.25, .9, 1], red: [1, .06, .25], gold: [1, .82, .3], green: [.3, 1, .5], vio: [.42, .6, 1], pink: [.5, .88, 1], smoke: [.42, .4, .42] };
 
 /* ---------- save ---------- */
-const Save = { d: { gold: 0, up: {}, clear: 0, best: 0, bestT: 0, runs: 0, tut: {} }, load() { try { Object.assign(this.d, JSON.parse(localStorage.getItem('rbgiga') || '{}')); } catch (e) { } }, store() { try { localStorage.setItem('rbgiga', JSON.stringify(this.d)); } catch (e) { } }, up(k) { return this.d.up[k] || 0; } };
+const Save = { d: { gold: 0, up: {}, clear: 0, best: 0, bestT: 0, runs: 0, tut: {} }, load() { try { Object.assign(this.d, JSON.parse(localStorage.getItem('rbgiga') || '{}')); } catch (e) { } }, store() { if (G.demo) return; try { localStorage.setItem('rbgiga', JSON.stringify(this.d)); } catch (e) { } }, up(k) { return this.d.up[k] || 0; } };
 
 /* ---------- fx helpers ---------- */
 function part(o) { if (G.PT.length > 1300) G.PT.splice(0, 60); o.t = 0; o.rot ??= rnd(TAU); o.vr ??= 0; o.g ??= 0; o.dr ??= 0; o.a ??= 1; o.add ??= 1; o.grow ??= 0; o.vx ??= 0; o.vy ??= 0; G.PT.push(o); return o; }
@@ -199,6 +199,7 @@ function spawn(kind, x, o = {}) {
 }
 const edge = d => P.x + d * (R.VW / 2 / G.cam.z + 90);
 function director(dt) {
+  if (G.demo) return;
   const T = TIERS[G.tier]; G.tierT += dt; if (G.phase === 'boss' || G.phase === 'warn' || G.phase === 'end') { G.spawnT -= dt; if (G.phase === 'boss' && G.boss && alive(G.boss) && G.spawnT <= 0) { G.spawnT = 5.5; const n = G.E.filter(e => alive(e) && !e.boss).length; if (n < 4 + G.tier) for (let i = 0; i < 2 + (G.tier >> 1); i++) spawn(roll(T.mix), edge(pick([-1, 1])) + rnd(-80, 80)); } return; }
   const n = G.E.filter(alive).length, cap = 11 + G.step * 8 + G.tier * 4, rate = 1.7 + G.step * 1.15 + G.tier * .55; if (Tut.gate()) return; G.budget = Math.min(G.budget + rate * dt, 9); G.surge -= dt;
   if (G.surge <= 0) { G.surge = rnd(9, 13); const d = pick([-1, 1]), m = 6 + G.step * 4 + G.tier * 2; for (let i = 0; i < m && n + i < cap + 8; i++) spawn(roll(T.mix), edge(d) + d * i * 55); }
