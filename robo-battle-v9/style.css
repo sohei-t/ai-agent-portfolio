@@ -59,3 +59,5 @@ body.demo #score{display:none}
 #wl{position:absolute;left:50%;bottom:calc(max(1em,env(safe-area-inset-bottom)) + .2em);margin-left:15.5em;font-weight:900;font-size:1em;background:rgba(8,16,34,.75);border:.12em solid #55688c;border-radius:.4em;padding:.25em .7em;color:#9fb2d2;white-space:nowrap}#wl.on{color:#fff;border-color:#4fd8ff;background:#12507a}body.touch #wl,body.demo #wl,body.demo #bAim{display:none}
 .pw{width:4.9em;height:4.9em;right:calc(max(2.4vw,env(safe-area-inset-right)) + 14.4em);bottom:7em;background:#3a63d8}.pw.cd{background:#26344e;color:#9fb2d2;opacity:.7}.pt{width:4.7em;height:4.7em;right:calc(max(2.4vw,env(safe-area-inset-right)) + 13.8em);bottom:12.6em;background:#a06a10}
 @media (orientation:portrait){.pw{right:calc(max(2.4vw,env(safe-area-inset-right)) + 6.6em);bottom:18em}.pt{right:calc(max(2.4vw,env(safe-area-inset-right)) + .8em);bottom:20.2em}}
+
+#wp i{display:none;position:absolute;left:0;right:0;bottom:0;height:0;box-sizing:border-box;background:rgba(3,7,16,.8);border-top:.2em solid #fff;pointer-events:none}#wp span,#wp em{z-index:1}#wp .ready{box-shadow:0 0 .7em var(--c)}#wp .wait i{display:block}
