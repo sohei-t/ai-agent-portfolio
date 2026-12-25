@@ -35,7 +35,7 @@ const Input = {
     canvas.addEventListener('mousedown', e => { if (this.lastDevice === 'touch') return; Sound.unlock(); this.down(e.button === 2 ? 'beam' : 'atk'); });
     addEventListener('mouseup', e => this.up(e.button === 2 ? 'beam' : 'atk'));
     addEventListener('contextmenu', e => e.preventDefault());
-    addEventListener('touchstart', () => { this.lastDevice = 'touch'; if (!this.touch) { this.touch = true; document.body.classList.add('touch'); } this.lastDevice = 'touch'; Sound.unlock(); }, { passive: true });
+    addEventListener('touchstart', () => { this.lastDevice = 'touch'; if (!this.touch) { this.touch = true; document.body.classList.add('touch'); } this.lastDevice = 'touch'; }, { passive: true });
     this.initTouch();
   },
   /* thumbs only: left half = floating stick, right half = nearest big button (slide between them freely) */
