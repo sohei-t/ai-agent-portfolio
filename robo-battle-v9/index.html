@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#060a14"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ROBO V9">
 <meta property="og:title" content="ROBO BATTLE V9"><meta property="og:description" content="倒した相手の武器を奪って、全部載せ。">
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css?v=eb71fb98ef">
+<link rel="stylesheet" href="style.css?v=db9dfc91f7">
 </head>
 <body>
 <canvas id="gl"></canvas>
@@ -16,9 +16,9 @@
 <section id="hud">
   <div id="time"><b></b><span></span></div><div id="score"></div><div id="feed"></div><button id="bPause" aria-label="メニュー">Ⅱ</button>
   <div id="wp"></div><div id="vit"><div id="hp"><i></i><b></b></div><div id="ds"><i></i><i></i></div><div id="ul"><i></i><b></b></div></div>
-  <div id="arrows"></div><div id="cue"><b></b></div><div id="pop"></div><div id="big"></div><div id="hint"></div><div id="hurt"></div><div id="dead"></div>
+  <button id="bAim"></button><div id="wl"></div><div id="rt"><i></i><i></i><i></i><i></i></div><div id="arrows"></div><div id="cue"><b></b></div><div id="pop"></div><div id="big"></div><div id="hint"></div><div id="hurt"></div><div id="dead"></div>
 </section>
-<div id="pads"><div id="stick"><div id="knob"></div><span>移動</span></div><div class="pb pf" data-a="fire">攻撃</div><div class="pb pd" data-a="dash">避ける</div><div class="pb pj" data-a="jump">跳ぶ</div><div class="pb pu" data-a="ult">必殺</div></div>
+<div id="pads"><div id="stick"><div id="knob"></div><span>移動</span></div><div class="pb pf" data-a="fire">攻撃</div><div class="pb pd" data-a="dash">避ける</div><div class="pb pj" data-a="jump">跳ぶ</div><div class="pb pu" data-a="ult">必殺</div><div class="pb pw" data-a="wall">防壁</div><div class="pb pt" data-a="tgt">標的</div></div>
 <section id="title">
   <div class="logo"><span>ROBO BATTLE</span><strong>V9</strong><p>倒して、奪って、<em>全部載せ。</em></p></div>
   <button id="pL" class="ar" aria-label="前の機体">◀</button><button id="pR" class="ar" aria-label="次の機体">▶</button>
@@ -27,12 +27,12 @@
 </section>
 <section id="net"><h2>みんなで対戦</h2><div id="nIn"><label>なまえ<input id="nName" maxlength="8" autocomplete="off" placeholder="なまえ"></label><button id="nHost" class="big"><b>部屋を作る</b><i>番号を友だちに伝える</i></button><div class="or">または</div><label>部屋の番号<input id="nCode" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="6けた"></label><button id="nJoin" class="big net"><b>参加する</b><i>番号を入れて押す</i></button></div>
 <div id="nRoom"><p>部屋の番号</p><div id="nNo"></div><button id="nShare" class="sub">招待リンクを送る</button><div id="nList"></div><button id="nGo" class="big"><b>▶ 対戦開始</b><i>空きはコンピューターが入る</i></button><p id="nWait">ホストが開始するのを待っています…</p></div><p id="nMsg"></p><button id="nBack" class="sub">← もどる</button></section>
-<section id="pause"><h2>メニュー</h2><button id="pRes" class="big"><b>▶ 戦闘にもどる</b></button><button id="pQuit" class="sub">タイトルへもどる</button><div class="keys"><kbd>WASD</kbd>移動 <kbd>Z</kbd>か<kbd>左クリック</kbd>攻撃 <kbd>C</kbd>避ける <kbd>Space</kbd>跳ぶ <kbd>V</kbd>必殺 <kbd>Q</kbd><kbd>E</kbd>視点</div></section>
+<section id="pause"><h2>メニュー</h2><button id="pRes" class="big"><b>▶ 戦闘にもどる</b></button><button id="pQuit" class="sub">タイトルへもどる</button><div class="keys"><kbd>WASD</kbd>移動 <kbd>Z</kbd>か<kbd>左クリック</kbd>攻撃 <kbd>C</kbd>避ける <kbd>Space</kbd>跳ぶ <kbd>V</kbd>必殺<br><kbd>F</kbd>防壁 <kbd>R</kbd>かホイール 標的の切替 <kbd>T</kbd>狙いの自動・手動 <kbd>Q</kbd><kbd>E</kbd>視点</div></section>
 <section id="result"><h2></h2><div id="rk"></div><div id="rs"></div><div class="row"><button id="rAgain" class="big"><b>▶ もう一戦</b></button><button id="rTitle" class="sub">タイトルへ</button></div></section>
 <div id="demo"><div id="spot"></div><div id="dno"></div><button class="sub" id="dend" data-d="end">✕ 終わる</button><div id="dbox"></div></div>
 <div id="lesson"></div><div id="load"><b>ROBO BATTLE V9</b><div><i></i></div><span>機体を準備中…</span></div>
-<script>window.ASSET_V="?v=eb71fb98ef"</script>
-<script src="firebase-config.js?v=eb71fb98ef"></script>
-<script src="game.js?v=eb71fb98ef"></script>
+<script>window.ASSET_V="?v=db9dfc91f7"</script>
+<script src="firebase-config.js?v=db9dfc91f7"></script>
+<script src="game.js?v=db9dfc91f7"></script>
 </body>
 </html>
