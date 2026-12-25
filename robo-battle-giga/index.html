@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>ROBO BATTLE GIGA</title>
+<meta name="description" content="壊せ。喰らえ。デカくなれ。身長18mから地球サイズまで育つ巨大化ロボアクション。">
+<meta name="theme-color" content="#04060b"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="GIGA">
+<meta property="og:title" content="ROBO BATTLE GIGA"><meta property="og:description" content="壊せ。喰らえ。デカくなれ。">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css?v=a036ab831e">
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="load"><b>ROBO BATTLE GIGA</b><div class="lb"><div id="loadb"></div></div></div>
+
+<section id="hud"><div id="hudin">
+  <div id="xp"><div id="xpf"></div><span id="xpt"></span></div>
+  <div id="tl">
+    <div id="hp"><label>HP</label><div class="bar"><div id="hpf"></div></div><span id="hpt"></span></div>
+    <div id="en"><label>EN</label><div class="bar"><div id="enf"></div></div><span class="dd"><i id="d0"></i><i id="d1"></i></span></div>
+    <div id="od"><div class="bar"><div id="odf"></div></div><span id="odt"></span></div>
+    <div id="mods"></div>
+  </div>
+  <div id="tc"><small>身長</small><b id="hgt"></b><span id="nxt"></span></div>
+  <div id="combo"><b id="cmbN"></b><i>HIT</i><em id="cmbR"></em><div><div id="cmbB"></div></div></div>
+  <button id="btnPause" aria-label="一時停止">Ⅱ</button>
+</div>
+  <div id="mark"></div><div id="pops"></div><div id="hint"></div><div id="banner"></div><div id="tier"></div>
+</section>
+<div id="boss"><div class="nm"><b id="bnm"></b><i id="bst"></i></div><div class="bh"><div id="bhp"></div></div><div class="bb"><div id="bbk"></div></div></div>
+<div id="warn"></div><div id="finish"></div>
+<div id="scale"><i>SCALE UP</i><b id="scN"></b></div>
+
+<section id="title">
+  <div class="logo"><span>ROBO BATTLE</span><strong>GIGA</strong><p>壊せ。喰らえ。<em>デカくなれ。</em></p></div>
+  <div class="menu"><div id="diffs"></div><button id="btnStart" class="big"></button>
+    <div class="row"><button id="btnHg" class="sub">格納庫（永久強化）</button><button id="btnHow" class="sub">操作</button><button id="btnSnd" class="sub">音 ON</button><button id="btnFs" class="sub">全画面</button></div>
+    <div id="bestline"></div></div>
+</section>
+<section id="cards"><h2 id="cardT"></h2><div id="cardBox"></div><button id="reroll" class="sub"></button></section>
+<section id="pause"><h2>一時停止</h2><button id="btnRes" class="big"><b>▶ 再開</b><i>Esc</i></button><button id="btnQuit" class="sub">タイトルへ戻る</button>
+  <div class="keys"><kbd>←→</kbd>移動 <kbd>Space</kbd>ジャンプ <kbd>Z</kbd>格闘 <kbd>X</kbd>ビーム <kbd>C</kbd>ダッシュ <kbd>V</kbd>超巨大化 <kbd>M</kbd>音</div></section>
+<section id="result"><h2 id="resT"></h2><small>最終身長</small><b id="resH"></b><p id="resM"></p><div id="resS"></div><div id="resG"></div><div class="rb"><button id="btnCont" class="big"></button><button id="btnAgain" class="sub"></button><button id="btnTitle" class="sub">タイトル</button></div></section>
+<section id="hangar"><h2>格納庫<i>コアで永久に強くなる</i></h2><div class="gold">コア <b id="hgG"></b></div><div id="hgL"></div><button class="back sub">← もどる</button></section>
+<section id="howto"><h2>操作</h2>
+<div class="hw tch"><div><kbd>左側</kbd><span>どこでもなぞると移動</span></div><div><kbd>攻撃</kbd><span>押しっぱなしで連続技。上に倒すと打ち上げ</span></div><div><kbd>避ける</kbd><span>赤い輪が閉じたら押す</span></div><div><kbd>ジャンプ</kbd><span>空中でもう1回</span></div><div><kbd>ビーム</kbd><span>長押しでメガビーム</span></div><div><kbd>巨大化</kbd><span>ゲージ満タンで出現</span></div><div class="tip">赤いものは、すべて敵の攻撃。</div></div>
+<div class="hw kb">
+  <div><kbd>←</kbd><kbd>→</kbd><span>移動（A / D も可）</span></div><div><kbd>Space</kbd><span>ジャンプ。空中でもう1回</span></div>
+  <div><kbd>Z</kbd><span>格闘。3発目のキックで敵を弾にする</span></div><div><kbd>↑</kbd>＋<kbd>Z</kbd><span>打ち上げ</span></div>
+  <div><kbd>↓</kbd>＋<kbd>Z</kbd><span>空中から急降下、地面を割る</span></div><div><kbd>X</kbd><span>ビーム。長押しでメガビーム</span></div>
+  <div><kbd>C</kbd><span>よける。赤い輪が閉じたら押す</span></div><div><kbd>V</kbd><span>超巨大化（ゲージ満タン時）</span></div>
+  <div class="tip">赤いものは、すべて敵の攻撃。弾は殴ると打ち返せる。ボスは黄ゲージを満たすと BREAK。</div></div><button class="back sub">← もどる</button></section>
+
+<div id="cue"></div><div id="lesson"></div>
+<div id="pads"><div id="stick"><i class="l"></i><i class="r"></i><div id="knob"></div><span>移動</span></div>
+  <div class="pb pa" data-act="atk"><b>攻撃</b></div><div class="pb pd" id="padDash" data-act="dash"><b>避ける</b></div><div class="pb pj" data-act="jump"><b>ジャンプ</b></div><div class="pb px" data-act="beam"><b>ビーム</b></div><div class="pb po" id="padOd" data-act="od"><b>巨大化</b></div></div>
+<div id="rot">横向きにすると、敵が見やすくなります</div>
+<script src="js/sprites.js?v=a036ab831e"></script>
+<script src="js/core.js?v=a036ab831e"></script>
+<script src="js/audio.js?v=a036ab831e"></script>
+<script src="js/data.js?v=a036ab831e"></script>
+<script src="js/game.js?v=a036ab831e"></script>
+<script src="js/draw.js?v=a036ab831e"></script>
+<script src="js/ui.js?v=a036ab831e"></script>
+</body>
+</html>
